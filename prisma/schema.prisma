@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model CartItem {
+  id        String   @id
+  userId    String
+  productId String
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  Product   Product  @relation(fields: [productId], references: [id])
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Order {
+  id              String      @id
+  orderNumber     String      @unique
+  userId          String
+  status          OrderStatus @default(PENDING)
+  subtotal        Float
+  tax             Float
+  shipping        Float
+  total           Float
+  shippingAddress Json
+  billingAddress  Json
+  paymentMethod   String
+  paymentStatus   String      @default("pending")
+  notes           String?
+  trackingNumber  String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime
+  User            User        @relation(fields: [userId], references: [id])
+  OrderItem       OrderItem[]
+
+  @@index([orderNumber])
+  @@index([userId])
+}
+
+model OrderItem {
+  id        String  @id
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  total     Float
+  Order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  Product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Product {
+  id             String      @id
+  name           String
+  sku            String      @unique
+  description    String
+  specifications Json
+  category       String
+  brand          String
+  price          Float
+  b2bPrice       Float?
+  stock          Int
+  minOrderQty    Int         @default(1)
+  images         String[]
+  features       String[]
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime
+  CartItem       CartItem[]
+  OrderItem      OrderItem[]
+  QuoteItem      QuoteItem[]
+
+  @@index([category])
+  @@index([sku])
+}
+
+model Quote {
+  id           String      @id
+  quoteNumber  String      @unique
+  userId       String
+  status       QuoteStatus @default(PENDING)
+  company      String
+  contactName  String
+  contactEmail String
+  contactPhone String
+  subtotal     Float
+  discount     Float       @default(0)
+  tax          Float
+  total        Float
+  notes        String?
+  adminNotes   String?
+  validUntil   DateTime
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime
+  User         User        @relation(fields: [userId], references: [id])
+  QuoteItem    QuoteItem[]
+
+  @@index([quoteNumber])
+  @@index([userId])
+}
+
+model QuoteItem {
+  id        String  @id
+  quoteId   String
+  productId String
+  quantity  Int
+  unitPrice Float
+  total     Float
+  Product   Product @relation(fields: [productId], references: [id])
+  Quote     Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([quoteId])
+}
+
+model User {
+  id        String     @id
+  email     String     @unique
+  password  String
+  name      String
+  role      UserRole   @default(B2C)
+  company   String?
+  phone     String?
+  address   String?
+  city      String?
+  state     String?
+  zipCode   String?
+  country   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime
+  CartItem  CartItem[]
+  Order     Order[]
+  Quote     Quote[]
+
+  @@index([email])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum QuoteStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CONVERTED
+}
+
+enum UserRole {
+  ADMIN
+  B2B
+  B2C
+}
